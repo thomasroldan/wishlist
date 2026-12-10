@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: https:; connect-src https://oatocjvcobicqsdpdzqa.supabase.co; form-action 'none'; base-uri 'none'">
 <title>Wishlist</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -770,6 +771,8 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
 </script>
 <script>
 (function () {
+  // Never run inside someone else's frame (stops click-tricks on the owner's Approve buttons).
+  if (window.top !== window.self) { document.documentElement.innerHTML = ""; return; }
   var URL_ = "https://oatocjvcobicqsdpdzqa.supabase.co", KEY_ = "sb_publishable_1pF56Qxubl32C7hf3hOsGQ_O1PCfF2q";
   var app = document.getElementById("app");
   function msg(t) { app.innerHTML = ""; var h = document.createElement("header"); var h1 = document.createElement("h1"); h1.textContent = "Wishlist"; h.appendChild(h1); var p = document.createElement("p"); p.className = "claimhint"; p.textContent = t; h.appendChild(p); app.appendChild(h); }
@@ -813,7 +816,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     var listeners = [];
     function snap() {
       var by = {};
-      claims.forEach(function (c) { var d = by[c.device] || (by[c.device] = { name: "", items: {} }); d.items[c.item] = c.status; if (c.name) d.name = c.name; });
+      claims.forEach(function (c) { var key = c.mine ? dev : "p" + c.who; var d = by[key] || (by[key] = { name: "", items: {} }); d.items[c.item] = c.status; if (c.name) d.name = c.name; });
       return { docs: Object.keys(by).map(function (id) { var d = by[id]; return { id: id, exists: true, data: function () { return d; } }; }) };
     }
     function emit() { var s = snap(); listeners.forEach(function (f) { try { f(s); } catch (e) {} }); }
@@ -822,7 +825,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
       collection: function () { return { onSnapshot: function (next, err) { listeners.push(next); setTimeout(function () { next(snap()); }, 0); setInterval(function () { if (!document.hidden) refresh().catch(function () {}); }, 15000); return function () {}; } }; },
       doc: function () { return { set: function (body) {
         var want = (body && body.items) || {}, name = (body && body.name) || "", have = {};
-        claims.forEach(function (c) { if (c.device === dev) have[c.item] = c.status; });
+        claims.forEach(function (c) { if (c.mine) have[c.item] = c.status; });
         var ids = Object.keys(want).concat(Object.keys(have)).filter(function (x, i, arr) { return arr.indexOf(x) === i && want[x] !== have[x]; });
         var chain = ids.length ? Promise.resolve() : rpc("wishlist_open", { k: k, dev: dev, nm: name, ua: navigator.userAgent });
         ids.forEach(function (id) { chain = chain.then(function () { return rpc("wishlist_claim", { k: k, dev: dev, nm: name, item: id, st: want[id] || null }); }).then(function (r) { if (r && r.ok === false) throw { code: r.why === "taken" ? "taken" : "invalid_argument" }; }); });
