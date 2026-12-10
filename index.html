@@ -236,7 +236,7 @@ form.editor h2 { margin: 0; font-family: var(--display); font-size: 20px; }
 footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 18px; }
 @media (prefers-reduced-motion: no-preference) { .tag { transition: transform .15s ease; } .tag:hover { transform: translateX(3px); } }
 </style>
-<style>body{margin:0}.visitors{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:14px}</style>
+<style>body{margin:0}.visitors{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:15px}.visitors li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.visitors li span{flex:1 1 240px}.approvals{margin:0 0 24px}.approvals h2{margin:0 0 10px}</style>
 </head>
 <body>
 <div class="wrap" id="app"><header><h1>Wishlist</h1></header></div>
@@ -319,7 +319,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     try { localStorage.removeItem("wish-gifter-skip"); } catch (e) {}
     try { localStorage.setItem("wish-gifter-name", n); } catch (e) {}
     render();
-    if (claims.db && claims.uid && Object.keys(claims.myDoc).length) {
+    if (claims.db && claims.uid) {
       claims.db.doc("claims/" + claims.uid).set({ name: n, items: claims.myDoc, at: Date.now() }).catch(function () {});
     }
   }
@@ -377,20 +377,19 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     var shopOn = SHOP && claims.on && !state.editing;
     app.className = "wrap" + (shopOn ? " shopwide" : "");
     if (shopOn) {
-      if (!claims.readonly && ((!claims.name && !claims.skipped) || claims.askName)) {
-        var inp = el("input", { type: "text", name: "gname", placeholder: "Your name", maxlength: "40", autocomplete: "given-name", value: claims.name || null, "aria-label": "Your name" });
+      if (!claims.readonly && (!claims.name || claims.askName)) {
+        var inp = el("input", { type: "text", name: "gname", placeholder: "Your name", maxlength: "40", required: "", autocomplete: "given-name", value: claims.name || null, "aria-label": "Your name" });
         app.appendChild(el("div", { class: "namecard gate" }, [
           el("strong", { text: "What's your name?" }),
-          el("form", { onsubmit: function (e) { e.preventDefault(); saveName(inp.value); } }, [inp, el("button", { class: "btn primary", type: "submit" }, ["Open the list"])]),
-          el("button", { class: "linkbtn skip", type: "button", onclick: function () { claims.skipped = true; claims.askName = false; claims.name = ""; try { localStorage.setItem("wish-gifter-skip", "1"); localStorage.removeItem("wish-gifter-name"); } catch (e) {} render(); } }, ["Stay anonymous"])
+          el("form", { onsubmit: function (e) { e.preventDefault(); saveName(inp.value); } }, [inp, el("button", { class: "btn primary", type: "submit" }, ["Open the list"])])
         ]));
         if (claims.err) app.appendChild(el("span", { class: "status", role: "status", text: claims.err }));
         setTimeout(function () { try { inp.focus(); } catch (e) {} }, 0);
         return;
       } else if (!claims.readonly) {
         app.appendChild(el("div", { class: "whoami" }, [
-          el("span", { text: claims.name ? "Hi, " + claims.name : "You're anonymous." }),
-          el("button", { class: "linkbtn", type: "button", onclick: function () { claims.askName = true; render(); } }, [claims.name ? "Change or go anonymous" : "Add your name"])
+          el("span", { text: "Hi, " + claims.name }),
+          el("button", { class: "linkbtn", type: "button", onclick: function () { claims.askName = true; render(); } }, ["Not you?"])
         ]));
       }
       if (claims.err) app.appendChild(el("span", { class: "status", role: "status", text: claims.err }));
@@ -786,9 +785,28 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     return fetch(URL_ + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: KEY_, "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .then(function (r) { if (!r.ok) throw { code: "unavailable" }; return r.json(); });
   }
+  function ask() {
+    msg("");
+    var card = document.createElement("form"); card.className = "namecard gate";
+    var h2 = document.createElement("h2"); h2.textContent = "What's your name?";
+    var inp = document.createElement("input"); inp.name = "gname"; inp.placeholder = "Your full name"; inp.maxLength = 40; inp.required = true; inp.autocomplete = "name";
+    var b = document.createElement("button"); b.className = "btn primary"; b.type = "submit"; b.textContent = "Ask to see the list";
+    card.append(h2, inp, b);
+    card.onsubmit = function (e) { e.preventDefault(); var v = inp.value.trim(); if (!v) return; nm = v; try { localStorage.setItem("wish-gifter-name", v); } catch (x) {} go(); };
+    app.appendChild(card); inp.focus();
+  }
+  var waitTimer = null;
+  function go() {
   msg("Loading…");
   rpc("wishlist_open", { k: k, dev: dev, nm: nm, ua: navigator.userAgent }).then(function (res) {
     if (!res || !res.ok) { msg("This link doesn't work anymore. Ask for a new one."); return; }
+    if (res.role === "guest" && !nm) { ask(); return; }
+    if (res.status === "blocked") { msg("This list isn't available."); return; }
+    if (res.status === "pending") {
+      msg("Thanks, " + nm + ". Your request is in. This page opens the list once you're approved.");
+      if (!waitTimer) waitTimer = setInterval(function () { if (!document.hidden) { clearInterval(waitTimer); waitTimer = null; go(); } }, 20000);
+      return;
+    }
     var owner = res.role === "owner";
     var claims = res.claims || [];
     var listeners = [];
@@ -798,7 +816,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
       return { docs: Object.keys(by).map(function (id) { var d = by[id]; return { id: id, exists: true, data: function () { return d; } }; }) };
     }
     function emit() { var s = snap(); listeners.forEach(function (f) { try { f(s); } catch (e) {} }); }
-    function refresh() { return rpc("wishlist_claims", { k: k }).then(function (c) { claims = c || []; emit(); }); }
+    function refresh() { return rpc("wishlist_claims", { k: k, dev: dev }).then(function (c) { claims = c || []; emit(); }); }
     var db = {
       collection: function () { return { onSnapshot: function (next, err) { listeners.push(next); setTimeout(function () { next(snap()); }, 0); setInterval(function () { if (!document.hidden) refresh().catch(function () {}); }, 15000); return function () {}; } }; },
       doc: function () { return { set: function (body) {
@@ -815,15 +833,31 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     document.getElementById("list-data").textContent = JSON.stringify({ items: res.items || [] });
     app.innerHTML = "";
     var s = document.createElement("script"); s.id = "app-js"; s.textContent = document.getElementById("app-src").textContent; document.body.appendChild(s);
-    if (owner) rpc("wishlist_visitors", { k: k }).then(function (v) {
-      var sec = document.createElement("details"); sec.className = "group ref refwrap";
-      var sum = document.createElement("summary"); sum.textContent = "Who's opened it (" + v.length + ")"; sec.appendChild(sum);
-      var ul = document.createElement("ul"); ul.className = "visitors";
-      v.forEach(function (x) { var li = document.createElement("li"); var d = new Date(x.last); li.textContent = (x.name || "No name") + " · " + x.visits + (x.visits === 1 ? " visit" : " visits") + " · last " + d.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + (/iPhone|Android/.test(x.agent) ? " · phone" : ""); ul.appendChild(li); });
-      sec.appendChild(ul);
-      setTimeout(function () { var f = app.querySelector("footer"); app.insertBefore(sec, f || null); }, 300);
-    }).catch(function () {});
+    if (owner) {
+      var sec = document.createElement("section"); sec.className = "group ref refwrap approvals";
+      var drawVisitors = function () { return rpc("wishlist_visitors", { k: k }).then(function (v) {
+        sec.innerHTML = "";
+        var pend = v.filter(function (x) { return x.status === "pending"; });
+        var h2 = document.createElement("h2"); h2.textContent = pend.length ? "Waiting for you (" + pend.length + ")" : "People"; sec.appendChild(h2);
+        var ul = document.createElement("ul"); ul.className = "visitors";
+        v.forEach(function (x) {
+          var li = document.createElement("li");
+          var t = document.createElement("span"); var d = new Date(x.last);
+          t.textContent = (x.name || "No name yet") + " \u00b7 " + (x.status === "approved" ? "approved" : x.status === "blocked" ? "blocked" : "asking") + " \u00b7 " + x.visits + (x.visits === 1 ? " visit" : " visits") + " \u00b7 last " + d.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + (/iPhone|Android/.test(x.agent || "") ? " \u00b7 phone" : "");
+          li.appendChild(t);
+          var btn = function (label, to, cls) { var b = document.createElement("button"); b.type = "button"; b.className = "btn " + (cls || ""); b.textContent = label; b.onclick = function () { b.disabled = true; rpc("wishlist_decide", { k: k, dev: x.device, decision: to }).then(drawVisitors, drawVisitors); }; li.appendChild(b); };
+          if (x.status !== "approved") btn("Approve", "approved", "primary");
+          if (x.status !== "blocked") btn(x.status === "approved" ? "Remove" : "Block", "blocked");
+          ul.appendChild(li);
+        });
+        if (!v.length) { var em = document.createElement("li"); em.textContent = "Nobody has opened the link yet."; ul.appendChild(em); }
+        sec.appendChild(ul);
+      }).catch(function () {}); };
+      setTimeout(function () { var hd = app.querySelector("header"); app.insertBefore(sec, hd ? hd.nextSibling : app.firstChild); drawVisitors(); setInterval(function () { if (!document.hidden) drawVisitors(); }, 30000); }, 300);
+    }
   }).catch(function () { msg("Couldn't load the list. Check your connection and refresh."); });
+  }
+  go();
 })();
 </script>
 </body>
