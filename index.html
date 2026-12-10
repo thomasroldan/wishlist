@@ -236,7 +236,7 @@ form.editor h2 { margin: 0; font-family: var(--display); font-size: 20px; }
 footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 18px; }
 @media (prefers-reduced-motion: no-preference) { .tag { transition: transform .15s ease; } .tag:hover { transform: translateX(3px); } }
 </style>
-<style>body{margin:0}.visitors{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:15px}.visitors li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.visitors li span{flex:1 1 240px}.approvals{margin:0 0 24px}.approvals h2{margin:0 0 10px}</style>
+<style>body{margin:0}.visitors{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:15px}.visitors li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.visitors li span{flex:1 1 240px}.approvals{margin:0 0 24px;min-width:0}.wrap>*{min-width:0}.visitors li span{min-width:0;overflow-wrap:anywhere}.approvals h2{margin:0 0 10px}</style>
 </head>
 <body>
 <div class="wrap" id="app"><header><h1>Wishlist</h1></header></div>
@@ -775,6 +775,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
   function msg(t) { app.innerHTML = ""; var h = document.createElement("header"); var h1 = document.createElement("h1"); h1.textContent = "Wishlist"; h.appendChild(h1); var p = document.createElement("p"); p.className = "claimhint"; p.textContent = t; h.appendChild(p); app.appendChild(h); }
   var m = /(?:^#|&)k=([A-Za-z0-9_-]+)/.exec(location.hash || "");
   var k = m ? m[1] : "";
+  var vm = /(?:^#|&)v=([a-z]+)/.exec(location.hash || ""); var VIEW = vm ? vm[1] : "";
   try { if (k) sessionStorage.setItem("wish-k", k); else k = sessionStorage.getItem("wish-k") || ""; } catch (e) {}
   if (!k) { msg("This list is private. Ask for the link."); return; }
   var dev = "";
@@ -829,11 +830,22 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
       } }; }
     };
     var user = { isOwner: function () { return Promise.resolve(owner); }, canEdit: function () { return Promise.resolve(false); }, id: function () { return Promise.resolve(dev); }, can: function () { return Promise.resolve(!owner); } };
-    window.claude = { use: function (n) { return Promise.resolve(n === "user" ? user : n === "db" && !owner ? db : null); } };
+    // Owner edits save straight to the database: the app's "publish" hands over its whole page; we keep the list.
+    var art = { publish: function (html) {
+      var a = html.indexOf('id="list-data">'); if (a < 0) return Promise.reject({ code: "unavailable" });
+      a += 15; var b = html.indexOf("<\\/script>".replace("\\", ""), a);
+      var data; try { data = JSON.parse(html.slice(a, b)); } catch (e) { return Promise.reject({ code: "unavailable" }); }
+      return rpc("wishlist_save", { k: k, items: data.items || [] }).then(function (r) { if (!r || !r.ok) throw { code: "unavailable" }; });
+    } };
+    window.claude = { use: function (n) { return Promise.resolve(n === "user" ? user : n === "db" && !owner ? db : n === "artifact" && owner ? art : null); } };
+    var onlyApprovals = owner && VIEW === "approvals";
     document.getElementById("list-data").textContent = JSON.stringify({ items: res.items || [] });
     app.innerHTML = "";
+    if (onlyApprovals) { document.title = "Wishlist approvals"; var hh = document.createElement("header"); var t1 = document.createElement("h1"); t1.textContent = "Approvals"; hh.appendChild(t1); app.appendChild(hh); }
+    else {
     var s = document.createElement("script"); s.id = "app-js"; s.textContent = document.getElementById("app-src").textContent; document.body.appendChild(s);
-    if (owner) {
+    }
+    if (owner && VIEW !== "edit") {
       var sec = document.createElement("section"); sec.className = "group ref refwrap approvals";
       var drawVisitors = function () { return rpc("wishlist_visitors", { k: k }).then(function (v) {
         sec.innerHTML = "";
