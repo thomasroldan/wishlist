@@ -304,6 +304,14 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
   try { claims.skipped = localStorage.getItem("wish-gifter-skip") === "1"; } catch (e) {}
   try { claims.name = localStorage.getItem("wish-gifter-name") || ""; } catch (e) {}
   function claimState(id) { return claims.ids[id] || null; }
+  // Look-alike options (same "alt" tag): once enough of the group is taken, the rest drop off the list.
+  // Sheets need two sets; every other group needs one.
+  var ALT_NEED = { sheets: 2 };
+  function altFull(it) {
+    if (!it.alt) return false;
+    var taken = items.filter(function (x) { return x.alt === it.alt && claimState(x.id); }).length;
+    return taken >= (ALT_NEED[it.alt] || 1);
+  }
   function saveName(n) {
     n = String(n || "").trim().slice(0, 40);
     if (!n) return;
@@ -437,7 +445,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     }
 
     if (wants.length && shopOn) {
-      var open = wants.filter(function (it) { return !claimState(it.id); });
+      var open = wants.filter(function (it) { return !claimState(it.id) && !altFull(it); });
       var got = wants.filter(function (it) { return claimState(it.id) === "bought"; });
       var going = wants.filter(function (it) { return claimState(it.id) === "claimed"; });
       var left = el("section", { class: "group" }, open.length ? cardBlock(open) : [el("p", { class: "empty-note", text: "Everything's taken." })]);
@@ -601,7 +609,8 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     if (SHOP && claims.on && !claims.readonly && !isHave(it) && it.fund !== true) {
       var busy = claims.busy[it.id] ? "" : null;
       function cb(label, status, cls) { return el("button", { class: "btn wide" + (cls ? " " + cls : ""), type: "button", disabled: busy, onclick: function () { setMine(it.id, status); } }, [busy === "" ? "Saving\u2026" : label]); }
-      if (!cs) acts.appendChild(cb("I'll get this", "claimed", "claimbtn"));
+      if (!cs && altFull(it)) acts.appendChild(el("span", { class: "status", text: "Someone already has this one covered." }));
+      else if (!cs) acts.appendChild(cb("I'll get this", "claimed", "claimbtn"));
       else if (mineS === "claimed") { acts.appendChild(cb("Mark bought", "bought", "claimbtn")); acts.appendChild(cb("Release", null)); }
       else if (mineS === "bought") acts.appendChild(cb("Undo", "claimed"));
     }
