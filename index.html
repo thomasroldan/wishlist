@@ -307,7 +307,8 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
   function saveName(n) {
     n = String(n || "").trim().slice(0, 40);
     if (!n) return;
-    claims.name = n; claims.askName = false; claims.err = "";
+    claims.name = n; claims.askName = false; claims.err = ""; claims.skipped = false;
+    try { localStorage.removeItem("wish-gifter-skip"); } catch (e) {}
     try { localStorage.setItem("wish-gifter-name", n); } catch (e) {}
     render();
     if (claims.db && claims.uid && Object.keys(claims.myDoc).length) {
@@ -373,15 +374,15 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
         app.appendChild(el("div", { class: "namecard gate" }, [
           el("strong", { text: "What's your name?" }),
           el("form", { onsubmit: function (e) { e.preventDefault(); saveName(inp.value); } }, [inp, el("button", { class: "btn primary", type: "submit" }, ["Open the list"])]),
-          el("button", { class: "linkbtn skip", type: "button", onclick: function () { claims.skipped = true; claims.askName = false; try { localStorage.setItem("wish-gifter-skip", "1"); } catch (e) {} render(); } }, ["Skip for now"])
+          el("button", { class: "linkbtn skip", type: "button", onclick: function () { claims.skipped = true; claims.askName = false; claims.name = ""; try { localStorage.setItem("wish-gifter-skip", "1"); localStorage.removeItem("wish-gifter-name"); } catch (e) {} render(); } }, ["Stay anonymous"])
         ]));
         if (claims.err) app.appendChild(el("span", { class: "status", role: "status", text: claims.err }));
         setTimeout(function () { try { inp.focus(); } catch (e) {} }, 0);
         return;
       } else if (!claims.readonly) {
         app.appendChild(el("div", { class: "whoami" }, [
-          el("span", { text: claims.name ? "Hi, " + claims.name : "Add your name so others know who's getting what." }),
-          el("button", { class: "linkbtn", type: "button", onclick: function () { claims.askName = true; render(); } }, [claims.name ? "Not you?" : "Add name"])
+          el("span", { text: claims.name ? "Hi, " + claims.name : "You're anonymous." }),
+          el("button", { class: "linkbtn", type: "button", onclick: function () { claims.askName = true; render(); } }, [claims.name ? "Change or go anonymous" : "Add your name"])
         ]));
       }
       if (claims.err) app.appendChild(el("span", { class: "status", role: "status", text: claims.err }));
