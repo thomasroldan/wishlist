@@ -258,7 +258,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
   // Categories come from the item's name, so new items sort themselves.
   var CATS = [
     { k: "watches", n: "Watches", re: /rolex|omega|apple watch|hermès|hermes/i },
-    { k: "home", n: "Home", re: /sheet|duvet|bath|towel|purifier|dehumid/i },
+    { k: "home", n: "Home", re: /sheet|duvet|bath|towel|purifier|dehumid|pillow|comforter/i },
     { k: "guitars", n: "Guitars", re: /gibson|taylor|martin|seagull|guitar/i },
     { k: "cars", n: "Cars", re: /porsche|toyota|4runner/i },
     { k: "trips", n: "Trips", re: /\btrip\b|\btravel\b/i },
@@ -305,13 +305,20 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
   try { claims.skipped = localStorage.getItem("wish-gifter-skip") === "1"; } catch (e) {}
   try { claims.name = localStorage.getItem("wish-gifter-name") || ""; } catch (e) {}
   function claimState(id) { return claims.ids[id] || null; }
-  // Look-alike options (same "alt" tag): once enough of the group is taken, the rest drop off the list.
-  // Sheets need two sets; every other group needs one.
-  var ALT_NEED = { sheets: 2 };
+  // Look-alike options: once one in a group is taken, the rest drop off the list.
+  // Home goods group by what they are (any brand does the job); watches, guitars, cars, trips and
+  // clothes stay one of a kind unless an item carries an "alt" tag (the vests, the quilted Barbours).
+  var HOME_TYPES = [["towels", /\bbath\b|towel/i], ["pillows", /pillow/i], ["duvet", /duvet|comforter|quilt\b/i],
+    ["sheets", /sheet/i], ["purifier", /purifier/i], ["dehumidifier", /dehumid/i]];
+  function altOf(it) {
+    if (it.alt) return it.alt;
+    if (catOf(it) !== "home" && !/pillow|comforter/i.test(it.name || "")) return "";
+    for (var i = 0; i < HOME_TYPES.length; i++) if (HOME_TYPES[i][1].test(it.name || "")) return HOME_TYPES[i][0];
+    return "";
+  }
   function altFull(it) {
-    if (!it.alt) return false;
-    var taken = items.filter(function (x) { return x.alt === it.alt && claimState(x.id); }).length;
-    return taken >= (ALT_NEED[it.alt] || 1);
+    var g = altOf(it); if (!g) return false;
+    return items.some(function (x) { return x !== it && altOf(x) === g && claimState(x.id); });
   }
   function saveName(n) {
     n = String(n || "").trim().slice(0, 40);
