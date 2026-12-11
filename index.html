@@ -237,7 +237,7 @@ form.editor h2 { margin: 0; font-family: var(--display); font-size: 20px; }
 footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 18px; }
 @media (prefers-reduced-motion: no-preference) { .tag { transition: transform .15s ease; } .tag:hover { transform: translateX(3px); } }
 </style>
-<style>body{margin:0}.visitors{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:15px}.visitors li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.visitors li span{flex:1 1 240px}.approvals{margin:0 0 24px;min-width:0}.wrap>*{min-width:0}.visitors li span{min-width:0;overflow-wrap:anywhere}.approvals h2{margin:0 0 10px}</style>
+<style>body{margin:0}.visitors{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:15px}.visitors li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.visitors li span{flex:1 1 240px}.approvals{margin:0;min-width:0}.wrap.side{padding-block:0 48px}.wrap.side-top{padding-block:0 24px}.offlist{display:grid;gap:12px;max-width:720px}.offlist h2{margin:0}.offlist .claimhint{margin:0;color:var(--muted)}.xform .xrow{display:flex;gap:8px;flex-wrap:wrap}.xform input{flex:1 1 200px;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;min-width:0}.xerr:empty{display:none}.extras a{color:inherit;font-weight:600}.wrap>*{min-width:0}.visitors li span{min-width:0;overflow-wrap:anywhere}.approvals h2{margin:0 0 10px}</style>
 </head>
 <body>
 <div class="wrap" id="app"><header><h1>Wishlist</h1></header></div>
@@ -855,6 +855,47 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     else {
     var s = document.createElement("script"); s.id = "app-js"; s.textContent = document.getElementById("app-src").textContent; document.body.appendChild(s);
     }
+    if (!owner) {
+      var xw = document.createElement("div"); xw.className = "wrap shopwide side";
+      var xs = document.createElement("section"); xs.className = "group ref offlist"; xw.appendChild(xs);
+      var xh = document.createElement("h2"); xh.textContent = "Off the list";
+      var xp = document.createElement("p"); xp.className = "claimhint"; xp.textContent = "Got something that isn't on here? Add the link so nobody doubles up.";
+      var xul = document.createElement("ul"); xul.className = "visitors extras";
+      var xf = document.createElement("form"); xf.className = "namecard xform";
+      var xrow = document.createElement("div"); xrow.className = "xrow";
+      var xl = document.createElement("input"); xl.type = "text"; xl.inputMode = "url"; xl.autocapitalize = "off"; xl.spellcheck = false; xl.required = true; xl.maxLength = 600; xl.placeholder = "Link (https://…)"; xl.setAttribute("aria-label", "Link to the gift");
+      var xt = document.createElement("input"); xt.maxLength = 80; xt.placeholder = "What is it? (optional)"; xt.setAttribute("aria-label", "What the gift is");
+      var xb = document.createElement("button"); xb.type = "submit"; xb.className = "btn primary"; xb.textContent = "Add";
+      var xe = document.createElement("p"); xe.className = "claimhint xerr";
+      xrow.append(xl, xt, xb); xf.append(xrow, xe);
+      xs.append(xh, xp, xul, xf);
+      var host = function (u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return "link"; } };
+      var drawExtras = function (list) {
+        xul.innerHTML = "";
+        (list || []).forEach(function (x) {
+          var li = document.createElement("li"); var sp = document.createElement("span");
+          var a = document.createElement("a"); a.href = /^https:\/\//i.test(x.url) ? x.url : "#"; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = x.title || host(x.url);
+          sp.append(a, document.createTextNode(" \u00b7 " + (x.mine ? "you" : (x.name || "Someone"))));
+          li.appendChild(sp);
+          if (x.mine) { var rb = document.createElement("button"); rb.type = "button"; rb.className = "btn"; rb.textContent = "Remove"; rb.onclick = function () { rb.disabled = true; rpc("wishlist_extra_remove", { k: k, dev: dev, extra_id: x.id }).then(function (r) { drawExtras(r.extras); }, loadExtras); }; li.appendChild(rb); }
+          xul.appendChild(li);
+        });
+        xul.hidden = !(list && list.length);
+      };
+      var loadExtras = function () { return rpc("wishlist_extras", { k: k, dev: dev }).then(drawExtras).catch(function () {}); };
+      xf.onsubmit = function (e) {
+        e.preventDefault(); xe.textContent = "";
+        var u = xl.value.trim(); if (/^http:\/\//i.test(u)) u = "https://" + u.slice(7); if (!/^https:\/\//i.test(u)) u = "https://" + u;
+        xb.disabled = true;
+        rpc("wishlist_extra_add", { k: k, dev: dev, nm: nm, link: u, what: xt.value.trim() }).then(function (r) {
+          xb.disabled = false;
+          if (!r || !r.ok) { xe.textContent = r && r.why === "link" ? "That link doesn't look right. Paste the full address." : r && r.why === "full" ? "You've added the most this list allows." : "Couldn't add that. Try again."; return; }
+          xl.value = ""; xt.value = ""; drawExtras(r.extras);
+        }, function () { xb.disabled = false; xe.textContent = "Couldn't add that. Check your connection."; });
+      };
+      app.parentNode.insertBefore(xw, app.nextSibling);
+      loadExtras(); setInterval(function () { if (!document.hidden) loadExtras(); }, 30000);
+    }
     if (owner && VIEW !== "edit") {
       var sec = document.createElement("section"); sec.className = "group ref refwrap approvals";
       var drawVisitors = function () { return rpc("wishlist_visitors", { k: k }).then(function (v) {
@@ -875,7 +916,9 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
         if (!v.length) { var em = document.createElement("li"); em.textContent = "Nobody has opened the link yet."; ul.appendChild(em); }
         sec.appendChild(ul);
       }).catch(function () {}); };
-      setTimeout(function () { var hd = app.querySelector("header"); app.insertBefore(sec, hd ? hd.nextSibling : app.firstChild); drawVisitors(); setInterval(function () { if (!document.hidden) drawVisitors(); }, 30000); }, 300);
+      var top = document.createElement("div"); top.className = "wrap shopwide side side-top"; top.appendChild(sec);
+      if (onlyApprovals) app.appendChild(sec); else app.parentNode.insertBefore(top, app.nextSibling);
+      drawVisitors(); setInterval(function () { if (!document.hidden) drawVisitors(); }, 30000);
     }
   }).catch(function () { msg("Couldn't load the list. Check your connection and refresh."); });
   }
