@@ -16,33 +16,33 @@
 <style id="page-style">
 /* Layout: a single column of gift tags hung from a string, grouped by how much each one is wanted. */
 :root {
-  --bg: #f6f4ee;
-  --paper: #fffdf8;
-  --ink: #1d2a23;
-  --muted: #5d6b63;
-  --line: #ddd8cb;
-  --pine: #1f4d3a;
-  --pine-soft: #e3ece6;
-  --berry: #b0283f;
-  --berry-soft: #f6e3e6;
-  --gold: #a87a1c;
-  --gold-soft: #f4ecd8;
-  --focus: #b0283f;
+  --bg: #f4eee3;
+  --paper: #fffaf1;
+  --ink: #2b2118;
+  --muted: #6b5d4f;
+  --line: #e0d4c1;
+  --pine: #2f4a33;
+  --pine-soft: #e4e9d8;
+  --berry: #a3532a;
+  --berry-soft: #f4e2d6;
+  --gold: #946420;
+  --gold-soft: #f2e6cd;
+  --focus: #23314f;
   --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
   --body: "Instrument Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #111a16; --paper: #18241e; --ink: #ecefe9; --muted: #a2b0a7; --line: #2c3b33;
-    --pine: #7cc4a0; --pine-soft: #1f3329; --berry: #f07a8c; --berry-soft: #3a1e25;
-    --gold: #e0b75a; --gold-soft: #352b17; --focus: #f07a8c; color-scheme: dark;
+    --bg: #17130f; --paper: #221b15; --ink: #f1e9dc; --muted: #b9a994; --line: #3a2f25;
+    --pine: #a9c08a; --pine-soft: #2a3220; --berry: #e08a5c; --berry-soft: #3b2519;
+    --gold: #e0b46a; --gold-soft: #382c18; --focus: #8fb0d6; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #111a16; --paper: #18241e; --ink: #ecefe9; --muted: #a2b0a7; --line: #2c3b33;
-  --pine: #7cc4a0; --pine-soft: #1f3329; --berry: #f07a8c; --berry-soft: #3a1e25;
-  --gold: #e0b75a; --gold-soft: #352b17; --focus: #f07a8c; color-scheme: dark;
+  --bg: #17130f; --paper: #221b15; --ink: #f1e9dc; --muted: #b9a994; --line: #3a2f25;
+  --pine: #a9c08a; --pine-soft: #2a3220; --berry: #e08a5c; --berry-soft: #3b2519;
+  --gold: #e0b46a; --gold-soft: #382c18; --focus: #8fb0d6; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body {
@@ -237,7 +237,7 @@ form.editor h2 { margin: 0; font-family: var(--display); font-size: 20px; }
 footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 18px; }
 @media (prefers-reduced-motion: no-preference) { .tag { transition: transform .15s ease; } .tag:hover { transform: translateX(3px); } }
 </style>
-<style>body{margin:0}.visitors{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:15px}.visitors li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.visitors li span{flex:1 1 240px}.approvals{margin:0;min-width:0}.wrap.side{padding-block:0 48px}.wrap.side-top{padding-block:0 24px}.offlist{display:grid;gap:12px;max-width:720px}.offlist h2{margin:0}.offlist .claimhint{margin:0;color:var(--muted)}.xform .xrow{display:flex;gap:8px;flex-wrap:wrap}.xform input{flex:1 1 200px;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;min-width:0}.xerr:empty{display:none}.extras a{color:inherit;font-weight:600}.wrap>*{min-width:0}.visitors li span{min-width:0;overflow-wrap:anywhere}.approvals h2{margin:0 0 10px}</style>
+<style>body{margin:0}.visitors{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:15px}.visitors li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.visitors li span{flex:1 1 240px}.approvals{margin:0;min-width:0}.wrap.side{padding-block:0 48px}.wrap.side-top{padding-block:0 24px}.offlist{display:grid;gap:12px;max-width:720px}.offlist h2{margin:0}.offlist .claimhint{margin:0;color:var(--muted)}.xform .xrow{display:flex;gap:8px;flex-wrap:wrap}.xform input{flex:1 1 200px;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;min-width:0}.xerr:empty{display:none}.extras a{color:inherit;font-weight:600}.wrap>*{min-width:0}.visitors li span{min-width:0;overflow-wrap:anywhere}.approvals h2{margin:0 0 10px}.palette{display:grid;gap:10px;max-width:720px}.palette h2,.palette .claimhint{margin:0}.palette .claimhint{color:var(--muted)}.swatches{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}.swatches li{display:grid;gap:4px;font-size:13px}.swatches i{display:block;height:44px;border-radius:10px;border:1px solid var(--line)}</style>
 </head>
 <body>
 <div class="wrap" id="app"><header><h1>Wishlist</h1></header></div>
@@ -855,6 +855,19 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     else {
     var s = document.createElement("script"); s.id = "app-js"; s.textContent = document.getElementById("app-src").textContent; document.body.appendChild(s);
     }
+    if (!onlyApprovals) {
+      var pw = document.createElement("div"); pw.className = "wrap shopwide side";
+      var ps = document.createElement("section"); ps.className = "group ref palette"; pw.appendChild(ps);
+      var ph = document.createElement("h2"); ph.textContent = "Colors that work";
+      var pp = document.createElement("p"); pp.className = "claimhint"; pp.textContent = "Warm autumn coloring. Picking clothes or something off the list? Go with these.";
+      var pg = document.createElement("ul"); pg.className = "swatches";
+      [["#23314f","Navy"],["#4d6b86","Slate blue"],["#2f6b6b","Teal"],["#5a5f33","Olive"],["#2f4a33","Forest"],["#9aa585","Sage"],["#b88a55","Camel"],["#a3532a","Rust"],["#5a3a26","Chocolate"],["#efe6d2","Cream"]].forEach(function (c) {
+        var li = document.createElement("li"); var i = document.createElement("i"); i.style.background = c[0]; var t = document.createElement("span"); t.textContent = c[1]; li.append(i, t); pg.appendChild(li);
+      });
+      var pn = document.createElement("p"); pn.className = "claimhint"; pn.textContent = "Skip: black tops, bright white, light heather grey, bright red, pink and neon.";
+      ps.append(ph, pp, pg, pn);
+      app.parentNode.insertBefore(pw, app.nextSibling);
+    }
     if (!owner) {
       var xw = document.createElement("div"); xw.className = "wrap shopwide side";
       var xs = document.createElement("section"); xs.className = "group ref offlist"; xw.appendChild(xs);
@@ -893,7 +906,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
           xl.value = ""; xt.value = ""; drawExtras(r.extras);
         }, function () { xb.disabled = false; xe.textContent = "Couldn't add that. Check your connection."; });
       };
-      app.parentNode.insertBefore(xw, app.nextSibling);
+      app.parentNode.appendChild(xw);
       loadExtras(); setInterval(function () { if (!document.hidden) loadExtras(); }, 30000);
     }
     if (owner && VIEW !== "edit") {
