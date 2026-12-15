@@ -237,7 +237,7 @@ form.editor h2 { margin: 0; font-family: var(--display); font-size: 20px; }
 footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 18px; }
 @media (prefers-reduced-motion: no-preference) { .tag { transition: transform .15s ease; } .tag:hover { transform: translateX(3px); } }
 </style>
-<style>body{margin:0}.visitors{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:15px}.visitors li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.visitors li span{flex:1 1 240px}.approvals{margin:0;min-width:0}.wrap.side{padding-block:0 48px}.wrap.side-top{padding-block:0 24px}.offlist{display:grid;gap:12px;max-width:720px}.offlist h2{margin:0}.offlist .claimhint{margin:0;color:var(--muted)}.xform .xrow{display:flex;gap:8px;flex-wrap:wrap}.xform input{flex:1 1 200px;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;min-width:0}.xerr:empty{display:none}.extras a{color:inherit;font-weight:600}.wrap>*{min-width:0}.visitors li span{min-width:0;overflow-wrap:anywhere}.approvals h2{margin:0 0 10px}.palette{display:grid;gap:10px;max-width:720px}.palette h2,.palette .claimhint{margin:0}.palette .claimhint{color:var(--muted)}.swatches{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}.swatches li{display:grid;gap:4px;font-size:13px}.swatches i{display:block;height:44px;border-radius:10px;border:1px solid var(--line)}</style>
+<style>body{margin:0}.visitors{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:15px}.visitors li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.visitors li span{flex:1 1 240px}.approvals{margin:0;min-width:0}.wrap.side{padding-block:0 48px}.wrap.side-top{padding-block:0 24px}.offlist{display:grid;gap:12px;max-width:720px}.offlist h2{margin:0}.offlist .claimhint{margin:0;color:var(--muted)}.xform .xrow{display:flex;gap:8px;flex-wrap:wrap}.xform input{flex:1 1 200px;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;min-width:0}.xerr:empty{display:none}.extras a{color:inherit;font-weight:600}.wrap>*{min-width:0}.visitors li span{min-width:0;overflow-wrap:anywhere}.approvals h2{margin:0 0 10px}.palette{display:grid;gap:10px;max-width:720px}.palette h2,.palette .claimhint{margin:0}.palette .claimhint{color:var(--muted)}.palwrap{padding-top:32px;padding-bottom:0}.palwrap .palette{border:0;margin-top:0;padding-top:0}.palwrap+#app>header{padding-top:24px}.swatches{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px}.swatches li{display:grid;gap:4px;font-size:12px;min-width:0}.swatches span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.swatches i{display:block;height:32px;border-radius:8px;border:1px solid var(--line)}@media(max-width:600px){.swatches{grid-template-columns:repeat(5,minmax(0,1fr))}}</style>
 </head>
 <body>
 <div class="wrap" id="app"><header><h1>Wishlist</h1></header></div>
@@ -856,7 +856,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     var s = document.createElement("script"); s.id = "app-js"; s.textContent = document.getElementById("app-src").textContent; document.body.appendChild(s);
     }
     if (!onlyApprovals) {
-      var pw = document.createElement("div"); pw.className = "wrap shopwide side";
+      var pw = document.createElement("div"); pw.className = "wrap palwrap";
       var ps = document.createElement("section"); ps.className = "group ref palette"; pw.appendChild(ps);
       var ph = document.createElement("h2"); ph.textContent = "Colors that work";
       var pp = document.createElement("p"); pp.className = "claimhint"; pp.textContent = "Warm autumn coloring. Picking clothes or something off the list? Go with these.";
@@ -866,7 +866,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
       });
       var pn = document.createElement("p"); pn.className = "claimhint"; pn.textContent = "Skip: black tops, bright white, light heather grey, bright red, pink and neon.";
       ps.append(ph, pp, pg, pn);
-      app.parentNode.insertBefore(pw, app.nextSibling);
+      app.parentNode.insertBefore(pw, app);
     }
     if (!owner) {
       var xw = document.createElement("div"); xw.className = "wrap shopwide side";
