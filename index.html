@@ -138,7 +138,7 @@ section.group { display: grid; gap: 14px; }
 .card.is-claimed .pic img { opacity: .55; }
 .pill { font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; }
 .pic .pill { position: absolute; top: 8px; left: 8px; }
-.pill.star { background: #946420; color: #fff; }
+.pill.star { background: #946420; color: #fff; font-size: 14px; line-height: 1; padding: 5px 7px; }
 .badge.star { background: var(--gold-soft); color: var(--gold); }
 .btn.starred { border-color: var(--gold); color: var(--gold); }
 .starfield { display: flex; gap: 8px; align-items: center; font-weight: 600; cursor: pointer; }
@@ -519,7 +519,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     if (img) li.appendChild(el("img", { class: "thumb", src: img, alt: it.name || "", loading: "lazy" }));
     var badges = el("div", { class: "badges" });
     if (it.pick === true) badges.appendChild(el("span", { class: "badge pick", text: "★ Claude's pick" }));
-    if (it.star === true) badges.appendChild(el("span", { class: "badge star", text: "\u2605 Most wanted" }));
+    if (it.star === true) badges.appendChild(el("span", { class: "badge star", "aria-label": "Starred", text: "\u2605" }));
     if (it.tier === "budget") badges.appendChild(el("span", { class: "badge budget", text: "Budget" }));
     if (it.fund === true) badges.appendChild(el("span", { class: "badge fund", text: "Trip fund \u00b7 any amount helps" }));
     if (it.pick === true) li.className += " pick";
@@ -580,7 +580,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
   function renderCard(it) {
     var img = imgOf(it), cl = claimLabel(it);
     var pic = el("div", { class: "pic" }, [img ? el("img", { src: img, alt: "", loading: "lazy" }) : el("span", { class: "noimg", text: (it.name || "?").charAt(0) })]);
-    if (it.star === true) pic.appendChild(el("span", { class: "pill star", text: "\u2605 Most wanted" }));
+    if (it.star === true) pic.appendChild(el("span", { class: "pill star", "aria-label": "Starred", text: "\u2605" }));
     if (cl) pic.appendChild(el("span", { class: "pill bottom " + cl.cls, text: cl.text }));
     return el("li", { class: "card" + (cl ? " is-claimed" : "") }, [
       el("button", { type: "button", class: "cardbtn", onclick: function () { openSheet(it); } }, [
@@ -603,7 +603,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     function close() { state.openId = null; render(); }
     var body = el("div", { class: "sbody" });
     var tags = [];
-    if (it.star === true) tags.push(el("span", { class: "pill star", text: "\u2605 Most wanted" }));
+    if (it.star === true) tags.push(el("span", { class: "pill star", "aria-label": "Starred", text: "\u2605" }));
     if (it.fund === true) tags.push(el("span", { class: "pill claim", text: "Trip fund, any amount helps" }));
     if (cl) tags.push(el("span", { class: "pill " + cl.cls, text: cl.text }));
     if (tags.length) body.appendChild(el("div", { class: "stags" }, tags));
@@ -687,7 +687,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
         };
         reader.readAsDataURL(file);
       } })]),
-      el("label", { class: "starfield" }, [el("input", { type: "checkbox", id: "f-star", checked: f.star ? "" : null, onchange: function (e) { f.star = e.target.checked; } }), " \u2605 Most wanted"]),
+      el("label", { class: "starfield" }, [el("input", { type: "checkbox", id: "f-star", checked: f.star ? "" : null, onchange: function (e) { f.star = e.target.checked; } }), " \u2605 Star this item"]),
       el("div", { class: "field" }, [el("label", { for: "f-note", text: "Size, color or notes (optional)" }), el("textarea", { id: "f-note", placeholder: "Size L, black", oninput: bind("note") }, [f.note])]),
       f.err ? el("p", { class: "err", role: "alert", text: f.err }) : null,
       el("div", { class: "form-actions" }, [
