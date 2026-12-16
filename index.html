@@ -138,6 +138,10 @@ section.group { display: grid; gap: 14px; }
 .card.is-claimed .pic img { opacity: .55; }
 .pill { font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; }
 .pic .pill { position: absolute; top: 8px; left: 8px; }
+.pill.star { background: #946420; color: #fff; }
+.badge.star { background: var(--gold-soft); color: var(--gold); }
+.btn.starred { border-color: var(--gold); color: var(--gold); }
+.starfield { display: flex; gap: 8px; align-items: center; font-weight: 600; cursor: pointer; }
 .pic .pill.bottom { top: auto; bottom: 8px; left: 8px; right: 8px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pill.pick { background: var(--gold-soft); color: var(--gold); }
 .pill.budget { background: var(--pine-soft); color: var(--pine); }
@@ -290,11 +294,12 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     order.sort(function (a, b) { var ta = a === "Other" || a === "Trips", tb = b === "Other" || b === "Trips"; if (ta !== tb) return ta ? 1 : -1; return a.localeCompare(b); });
     return order.map(function (g) {
       var u = el("ul", { class: "cards" });
-      groups[g].sort(byPrice).forEach(function (it) { u.appendChild(renderCard(it)); });
+      groups[g].sort(function (a, b) { return starFirst(a, b) || byPrice(a, b); }).forEach(function (it) { u.appendChild(renderCard(it)); });
       return el("div", { class: "cgroup" }, [el("h3", { class: "ghead", text: g + " \u00b7 " + groups[g].length }), u]);
     });
   }
-  function viewSort(a, b) { var d = priceNum(a) - priceNum(b); if (view.sort === "high") { var pa = priceNum(a), pb = priceNum(b); if (pa === Infinity) return 1; if (pb === Infinity) return -1; return pb - pa; } return d; }
+  function starFirst(a, b) { return (b.star === true ? 1 : 0) - (a.star === true ? 1 : 0); }
+  function viewSort(a, b) { var s = starFirst(a, b); if (s) return s; var d = priceNum(a) - priceNum(b); if (view.sort === "high") { var pa = priceNum(a), pb = priceNum(b); if (pa === Infinity) return 1; if (pb === Infinity) return -1; return pb - pa; } return d; }
   var state = { booting: true, openId: null, editing: false, canEdit: false, dirty: false, form: null, confirmId: null, msg: "", saving: false };
 
   // Gift claims (Giftful-style). Shared viewers can mark "I'll get this", then "Bought".
@@ -514,6 +519,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     if (img) li.appendChild(el("img", { class: "thumb", src: img, alt: it.name || "", loading: "lazy" }));
     var badges = el("div", { class: "badges" });
     if (it.pick === true) badges.appendChild(el("span", { class: "badge pick", text: "★ Claude's pick" }));
+    if (it.star === true) badges.appendChild(el("span", { class: "badge star", text: "\u2605 Most wanted" }));
     if (it.tier === "budget") badges.appendChild(el("span", { class: "badge budget", text: "Budget" }));
     if (it.fund === true) badges.appendChild(el("span", { class: "badge fund", text: "Trip fund \u00b7 any amount helps" }));
     if (it.pick === true) li.className += " pick";
@@ -549,6 +555,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
       else if (mineS === "bought") actions.appendChild(cbtn("Undo", "claimed"));
     }
     if (state.editing) {
+      if (!isHave(it)) actions.appendChild(el("button", { class: "btn small" + (it.star === true ? " starred" : ""), type: "button", "aria-pressed": it.star === true ? "true" : "false", onclick: function () { items = items.map(function (x) { if (x.id !== it.id) return x; var y = Object.assign({}, x); if (y.star === true) delete y.star; else y.star = true; return y; }); markDirty(); } }, [it.star === true ? "\u2605 Starred" : "\u2606 Star"]));
       actions.appendChild(el("button", { class: "btn small", type: "button", onclick: function () { openForm(it); } }, ["Edit"]));
       if (state.confirmId === it.id) {
         actions.appendChild(el("button", { class: "btn small danger", type: "button", onclick: function () { items = items.filter(function (x) { return x.id !== it.id; }); state.confirmId = null; markDirty(); } }, ["Yes, remove"]));
@@ -573,6 +580,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
   function renderCard(it) {
     var img = imgOf(it), cl = claimLabel(it);
     var pic = el("div", { class: "pic" }, [img ? el("img", { src: img, alt: "", loading: "lazy" }) : el("span", { class: "noimg", text: (it.name || "?").charAt(0) })]);
+    if (it.star === true) pic.appendChild(el("span", { class: "pill star", text: "\u2605 Most wanted" }));
     if (cl) pic.appendChild(el("span", { class: "pill bottom " + cl.cls, text: cl.text }));
     return el("li", { class: "card" + (cl ? " is-claimed" : "") }, [
       el("button", { type: "button", class: "cardbtn", onclick: function () { openSheet(it); } }, [
@@ -595,6 +603,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     function close() { state.openId = null; render(); }
     var body = el("div", { class: "sbody" });
     var tags = [];
+    if (it.star === true) tags.push(el("span", { class: "pill star", text: "\u2605 Most wanted" }));
     if (it.fund === true) tags.push(el("span", { class: "pill claim", text: "Trip fund, any amount helps" }));
     if (cl) tags.push(el("span", { class: "pill " + cl.cls, text: cl.text }));
     if (tags.length) body.appendChild(el("div", { class: "stags" }, tags));
@@ -635,7 +644,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && state.openId) { state.openId = null; render(); } });
 
   function openForm(it) {
-    state.form = it ? { id: it.id, name: it.name || "", url: it.url || "", price: it.price || "", p: isHave(it) ? 0 : 2, note: it.note || "", img: it.img || "", pick: it.pick === true, tier: it.tier === "budget" ? "budget" : "", fund: it.fund === true, breakdown: Array.isArray(it.breakdown) ? it.breakdown : null, breakdownTotal: it.breakdownTotal === true, err: "" }
+    state.form = it ? { id: it.id, name: it.name || "", url: it.url || "", price: it.price || "", p: isHave(it) ? 0 : 2, note: it.note || "", img: it.img || "", pick: it.pick === true, star: it.star === true, tier: it.tier === "budget" ? "budget" : "", fund: it.fund === true, breakdown: Array.isArray(it.breakdown) ? it.breakdown : null, breakdownTotal: it.breakdownTotal === true, err: "" }
                     : { id: null, name: "", url: "", price: "", p: 2, note: "", img: "", err: "" };
     render();
     var f = document.getElementById("f-name"); if (f) f.focus();
@@ -651,6 +660,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
       if (!f.name.trim()) { f.err = "Give the item a name."; render(); return; }
       if (f.url.trim() && !safeUrl(f.url)) { f.err = "Links need to start with https://"; render(); return; }
       var rec = { id: f.id || ("i" + Date.now().toString(36)), name: f.name.trim(), url: f.url.trim(), price: f.price.trim(), p: Number(f.p) === 0 ? 0 : 2, note: f.note.trim(), img: f.img || "" };
+      if (f.star) rec.star = true; if (f.id) { var prev = items.filter(function (x) { return x.id === f.id; })[0]; if (prev && prev.alt) rec.alt = prev.alt; }
       if (f.pick) rec.pick = true; if (f.tier === "budget") rec.tier = "budget"; if (f.fund) rec.fund = true; if (f.breakdown) rec.breakdown = f.breakdown; if (f.breakdownTotal) rec.breakdownTotal = true;
       if (f.id) items = items.map(function (x) { return x.id === f.id ? rec : x; }); else items.push(rec);
       state.form = null; markDirty();
@@ -677,6 +687,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
         };
         reader.readAsDataURL(file);
       } })]),
+      el("label", { class: "starfield" }, [el("input", { type: "checkbox", id: "f-star", checked: f.star ? "" : null, onchange: function (e) { f.star = e.target.checked; } }), " \u2605 Most wanted"]),
       el("div", { class: "field" }, [el("label", { for: "f-note", text: "Size, color or notes (optional)" }), el("textarea", { id: "f-note", placeholder: "Size L, black", oninput: bind("note") }, [f.note])]),
       f.err ? el("p", { class: "err", role: "alert", text: f.err }) : null,
       el("div", { class: "form-actions" }, [
